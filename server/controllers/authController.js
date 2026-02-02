@@ -3,16 +3,36 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
 const register = async (req, res) => {
+  try {
     const { name, email, password, role } = req.body;
+
+    // check if user already exists
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: "User already exists" });
+    }
+
     const hashed = await bcrypt.hash(password, 10);
+
     const user = new User({
-        name,
-        email,
-        password: hashed,
-        role
-    })
-    res.json(user, { message: "User registered successfully" });
-}
+      name,
+      email,
+      password: hashed,
+      role,
+    });
+
+    await user.save();    
+
+    res.status(201).json({
+      message: "User registered successfully",
+      user,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 const login = async (req, res) => {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
@@ -31,3 +51,4 @@ module.exports = {
     register,
     login
 }
+

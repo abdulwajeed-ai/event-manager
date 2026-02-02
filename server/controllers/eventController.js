@@ -1,6 +1,25 @@
 const Event = require("../models/Event");
-const User = require("../models/User");
-const { sendStatusMail } = require("./emailService");
+
+exports.createEvent = async (req, res) => {
+  const event = await Event.create({
+    ...req.body,
+    createdBy: req.user.id
+  });
+
+  res.json(event);
+};
+
+exports.getEvents = async (req, res) => {
+  let events;
+
+  if (req.user.role === "student") {
+    events = await Event.find({ createdBy: req.user.id });
+  } else {
+    events = await Event.find();
+  }
+
+  res.json(events);
+};
 
 exports.actionEvent = async (req, res) => {
   const { status } = req.body;
@@ -9,13 +28,6 @@ exports.actionEvent = async (req, res) => {
     req.params.id,
     { status },
     { new: true }
-  ).populate("createdBy");
-
-  // send email to student
-  await sendStatusMail(
-    event.createdBy.email,
-    event.title,
-    status
   );
 
   res.json(event);
